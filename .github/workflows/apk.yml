@@ -1,0 +1,99 @@
+name: Crear APK
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - name: Preparar proyecto
+        run: |
+          npm init -y
+          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 three@0.128.0 @capacitor-community/text-to-speech@6
+          mkdir www
+          cp index.html www/
+          cp *.mp3 www/ 2>/dev/null || true
+          cp node_modules/three/build/three.min.js www/
+          sed -i 's#https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js#three.min.js#' www/index.html
+          echo '{"appId":"com.ultimorefugio.juego","appName":"Ultimo Refugio","webDir":"www"}' > capacitor.config.json
+          npx cap add android
+          sed -i 's/<activity/<activity android:screenOrientation="sensorLandscape"/' android/app/src/main/AndroidManifest.xml
+      - name: Pantalla completa
+        run: |
+          cat > android/app/src/main/java/com/ultimorefugio/juego/MainActivity.java <<'FIN'
+          package com.ultimorefugio.juego;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.view.WindowManager;
+          import androidx.core.view.WindowCompat;
+          import androidx.core.view.WindowInsetsCompat;
+          import androidx.core.view.WindowInsetsControllerCompat;
+          import com.getcapacitor.BridgeActivity;
+          public class MainActivity extends BridgeActivity {
+            @Override public void onCreate(Bundle b) {
+              super.onCreate(b);
+              if (Build.VERSION.SDK_INT >= 28) {
+                WindowManager.LayoutParams p = getWindow().getAttributes();
+                p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+                getWindow().setAttributes(p);
+              }
+              ocultar();
+            }
+            @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) ocultar(); }
+            private void ocultar() {
+              WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+              WindowInsetsControllerCompat c = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+              c.hide(WindowInsetsCompat.Type.systemBars());
+              c.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            }
+          }
+          FIN
+      - name: Icono
+        run: |
+          R=android/app/src/main/res
+          mkdir -p $R/drawable $R/mipmap-anydpi-v26
+          cat > $R/drawable/ur_icono.xml <<'FIN'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+            <path android:fillColor="#e8823c" android:pathData="M33 40a21 21 0 1 0 42 0a21 21 0 1 0 -42 0Z"/>
+            <path android:fillColor="#f6b45a" android:pathData="M39 40a15 15 0 1 0 30 0a15 15 0 1 0 -30 0Z"/>
+            <path android:fillColor="#0a151a" android:pathData="M18 66V48H25V55H29V43H36V66ZM72 66V46H78V51H82V41H90V66Z"/>
+            <path android:fillColor="#263238" android:pathData="M39 53L54 40L69 53H66V71H42V53Z"/>
+            <path android:fillColor="#8d3b2e" android:pathData="M36 54L54 38L72 54L69 56L54 43L39 56Z"/>
+            <path android:fillColor="#ffd23f" android:pathData="M50 55H58V63H50Z"/>
+            <path android:fillColor="#6a472a" android:pathData="M44 60L64 67L62 70L43 63ZM64 60L44 68L45 71L65 63Z"/>
+            <path android:fillColor="#35402a" android:pathData="M16 69H92V92H16Z"/>
+            <path android:fillColor="#e0ac85" android:pathData="M29 54a5 5 0 1 0 10 0a5 5 0 1 0 -10 0Z"/>
+            <path android:fillColor="#2b1a10" android:pathData="M29 53L30 48L37 48L40 53Z"/>
+            <path android:fillColor="#3f6fd1" android:pathData="M28 60H40L41 74H28Z"/>
+            <path android:fillColor="#20262b" android:pathData="M29 73H33L32 85H27ZM36 73H40L42 85H37Z"/>
+            <path android:fillColor="#111416" android:pathData="M33 63H52V60H55V65H43L42 70H39L39 66H33Z"/>
+            <path android:fillColor="#e0ac85" android:pathData="M40 66a2 2 0 1 0 4 0a2 2 0 1 0 -4 0Z"/>
+            <path android:fillColor="#93b56a" android:pathData="M69.5 55a5.5 5.5 0 1 0 11.0 0a5.5 5.5 0 1 0 -11.0 0Z"/>
+            <path android:fillColor="#3b2b22" android:pathData="M70 52L73 48L79 49L81 54Z"/>
+            <path android:fillColor="#ff3b30" android:pathData="M72 54a1 1 0 1 0 2 0a1 1 0 1 0 -2 0Z"/>
+            <path android:fillColor="#ff3b30" android:pathData="M76 54a1 1 0 1 0 2 0a1 1 0 1 0 -2 0Z"/>
+            <path android:fillColor="#3a0d0d" android:pathData="M73 57H78L76 60Z"/>
+            <path android:fillColor="#6e4a55" android:pathData="M70 61L80 61L81 75H69Z"/>
+            <path android:fillColor="#93b56a" android:pathData="M71 63L59 62L58 64L61 65L58 66L60 68L71 68Z"/>
+            <path android:fillColor="#2c2a25" android:pathData="M70 74H74L73 85H68ZM77 74H81L84 85H79Z"/>
+            <path android:fillColor="#8e1b14" android:pathData="M73 65L77 67L75 72L72 69Z"/>
+          </vector>
+          FIN
+          cat > $R/drawable/ur_fondo.xml <<'FIN'
+          <shape xmlns:android="http://schemas.android.com/apk/res/android"><solid android:color="#12262e"/></shape>
+          FIN
+          cat > $R/mipmap-anydpi-v26/ic_launcher.xml <<'FIN'
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@drawable/ur_fondo"/><foreground android:drawable="@drawable/ur_icono"/></adaptive-icon>
+          FIN
+          cat > $R/mipmap-anydpi-v26/ic_launcher_round.xml <<'FIN'
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@drawable/ur_fondo"/><foreground android:drawable="@drawable/ur_icono"/></adaptive-icon>
+          FIN
+      - name: Compilar
+        run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: UltimoRefugio-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
